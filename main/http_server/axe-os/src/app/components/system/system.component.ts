@@ -76,32 +76,32 @@ export class SystemComponent implements OnInit, OnDestroy {
   }
 
   getWifiRssiTooltip(rssi: number): string {
-    if (rssi > -50) return 'Excellent';
-    if (rssi <= -50 && rssi > -60) return 'Good';
-    if (rssi <= -60 && rssi > -70) return 'Fair';
+    if (rssi > -50) return '非常に良好';
+    if (rssi <= -50 && rssi > -60) return '良好';
+    if (rssi <= -60 && rssi > -70) return '普通';
 
-    return 'Weak';
+    return '弱い';
   }
 
   getSystemRows(data: CombinedData): TableRow[] {
     return [
-      { label: 'Device Model', value: data.asic.deviceModel || 'Other', valueClass: 'text-' + data.asic.swarmColor + '-500' },
-      { label: 'Board Version', value: data.info.boardVersion },
-      { label: 'ASIC Type', value: (data.asic.asicCount > 1 ? data.asic.asicCount + 'x ' : ' ') + data.asic.ASICModel, class: 'pb-3' },
-      { label: 'Uptime', value: DateAgoPipe.transform(data.info.uptimeSeconds) },
-      { label: 'Reset Reason', value: data.info.resetReason, class: 'pb-3' },
+      { label: 'デバイスモデル', value: data.asic.deviceModel || 'その他', valueClass: 'text-' + data.asic.swarmColor + '-500' },
+      { label: 'ボードバージョン', value: data.info.boardVersion },
+      { label: 'ASIC タイプ', value: (data.asic.asicCount > 1 ? data.asic.asicCount + 'x ' : ' ') + data.asic.ASICModel, class: 'pb-3' },
+      { label: '稼働時間', value: DateAgoPipe.transform(data.info.uptimeSeconds) },
+      { label: 'リセット理由', value: data.info.resetReason, class: 'pb-3' },
       { label: 'Wi-Fi SSID', value: data.info.ssid, isSensitiveData: true },
-      { label: 'Wi-Fi Status', value: data.info.wifiStatus },
+      { label: 'Wi-Fi 状態', value: data.info.wifiStatus },
       { label: 'Wi-Fi RSSI', value: data.info.wifiRSSI + ' dBm', valueClass: this.getWifiRssiColor(data.info.wifiRSSI), tooltip: this.getWifiRssiTooltip(data.info.wifiRSSI) },
       { label: 'Wi-Fi IPv4', value: data.info.ipv4},
       { label: 'Wi-Fi IPv6', value: data.info.ipv6, class: 'pb-3', isSensitiveData: true},
-      { label: 'MAC Address', value: data.info.macAddr, class: 'pb-3', isSensitiveData: true },
-      { label: 'Free Heap Memory', value: ByteSuffixPipe.transform(data.info.freeHeap)},
-      { label: '• Internal', value: ByteSuffixPipe.transform(data.info.freeHeapInternal)},
+      { label: 'MAC アドレス', value: data.info.macAddr, class: 'pb-3', isSensitiveData: true },
+      { label: '空きヒープメモリ', value: ByteSuffixPipe.transform(data.info.freeHeap)},
+      { label: '• 内部', value: ByteSuffixPipe.transform(data.info.freeHeapInternal)},
       { label: '• Spiram', value: ByteSuffixPipe.transform(data.info.freeHeapSpiram), class: 'pb-3' },
-      { label: 'Firmware Version', value: data.info.version },
-      { label: 'AxeOS Version', value: data.info.axeOSVersion },
-      { label: 'ESP-IDF Version', value: data.info.idfVersion },
+      { label: 'ファームウェアバージョン', value: data.info.version },
+      { label: 'AxeOS バージョン', value: data.info.axeOSVersion },
+      { label: 'ESP-IDF バージョン', value: data.info.idfVersion },
     ];
   }
 
@@ -113,7 +113,7 @@ export class SystemComponent implements OnInit, OnDestroy {
           this.toastr.success((result as GenericResponse).message);
         },
         error: (err: HttpErrorResponse) => {
-          this.toastr.error(`Could not identify device. ${err.message}`);
+          this.toastr.error(`デバイスを識別できませんでした。${err.message}`);
         }
       });
   }

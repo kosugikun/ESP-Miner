@@ -23,7 +23,7 @@ const routes: Routes = [
         {
           path: '',
           component: NetworkComponent,
-          title: `${TITLE_PREFIX} Network`,
+          title: `${TITLE_PREFIX} ネットワーク`,
         }
       ]
   },
@@ -40,27 +40,27 @@ const routes: Routes = [
       {
         path: 'logs',
         component: LogsComponent,
-        title: `${TITLE_PREFIX} Logs`,
+        title: `${TITLE_PREFIX} ログ`,
       },
       {
         path: 'system',
         component: SystemComponent,
-        title: `${TITLE_PREFIX} System`,
+        title: `${TITLE_PREFIX} システム`,
       },
       {
         path: 'update',
         component: UpdateComponent,
-        title: `${TITLE_PREFIX} Update`,
+        title: `${TITLE_PREFIX} 更新`,
       },
       {
         path: 'network',
         component: NetworkComponent,
-        title: `${TITLE_PREFIX} Network`,
+        title: `${TITLE_PREFIX} ネットワーク`,
       },
       {
         path: 'settings',
         component: SettingsComponent,
-        title: `${TITLE_PREFIX} Settings`,
+        title: `${TITLE_PREFIX} 設定`,
       },
       {
         path: 'swarm',
@@ -70,12 +70,12 @@ const routes: Routes = [
       {
         path: 'design',
         component: DesignComponent,
-        title: `${TITLE_PREFIX} Theme`,
+        title: `${TITLE_PREFIX} テーマ`,
       },
       {
         path: 'pool',
         component: PoolComponent,
-        title: `${TITLE_PREFIX} Pool`,
+        title: `${TITLE_PREFIX} プール`,
       }
     ]
   },

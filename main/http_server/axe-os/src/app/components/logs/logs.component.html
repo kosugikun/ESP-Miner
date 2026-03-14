@@ -3,7 +3,7 @@
     <form [formGroup]="form">
         <div class="flex justify-content-between flex-column md:align-items-center md:flex-row mb-3">
             <h2 class="mb-0 h-3rem">
-                Realtime Logs
+                リアルタイムログ
             </h2>
 
             <nav class="flex gap-3 w-full md:w-6">
@@ -14,7 +14,7 @@
                         type="text"
                         class="w-full"
                         autocomplete="off"
-                        placeholder="Case-sensitive filter"
+                        placeholder="大文字小文字を区別して絞り込み"
                         id="filter"
                         formControlName="filter"/>
                 </span>
@@ -22,21 +22,21 @@
                     pp-button
                     icon="pi pi-{{stopScroll ? 'play' : 'pause'}}"
                     (click)="stopScroll = !stopScroll"
-                    pTooltip="{{stopScroll ? 'Start' : 'Stop'}} Scrolling"
+                    pTooltip="スクロールを{{stopScroll ? '再開' : '停止'}}"
                     tooltipPosition="left">
                 </p-button>
                 <p-button
                     pp-button
                     icon="pi pi-trash"
                     (click)="clearLogs()"
-                    pTooltip="Clear Logs"
+                    pTooltip="ログをクリア"
                     tooltipPosition="left">
                 </p-button>
                 <p-button
                     pp-button
                     icon="pi pi-window-{{isExpanded ? 'minimize' : 'maximize'}}"
                     (click)="isExpanded = !isExpanded"
-                    pTooltip="{{isExpanded ? 'Minimize' : 'Maximize'}} Logs"
+                    pTooltip="ログを{{isExpanded ? '最小化' : '最大化'}}"
                     tooltipPosition="left">
                 </p-button>
             </nav>

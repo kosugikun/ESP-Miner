@@ -28,9 +28,9 @@ export class PoolComponent implements OnInit {
   public showAdvancedOptions = { 'stratum': false, 'fallbackStratum': false };
 
   public tlsOptions: ITlsOption[] = [
-    { value: 0, label: 'No TLS' },
-    { value: 1, label: 'TLS (System certificate)' },
-    { value: 2, label: 'TLS (Custom CA certificate)' }
+    { value: 0, label: 'TLS なし' },
+    { value: 1, label: 'TLS (システム証明書)' },
+    { value: 2, label: 'TLS (カスタム CA 証明書)' }
   ];
 
   @Input() uri = '';
@@ -123,13 +123,13 @@ export class PoolComponent implements OnInit {
       .pipe(this.loadingService.lockUIUntilComplete())
       .subscribe({
         next: () => {
-          const successMessage = this.uri ? `Saved pool settings for ${this.uri}` : 'Saved pool settings';
-          this.toastr.warning('You must restart this device after saving for changes to take effect.');
+          const successMessage = this.uri ? `${this.uri} のプール設定を保存しました` : 'プール設定を保存しました';
+          this.toastr.warning('変更を反映するには保存後にデバイスを再起動してください。');
           this.toastr.success(successMessage);
           this.savedChanges = true;
         },
         error: (err: HttpErrorResponse) => {
-          const errorMessage = this.uri ? `Could not save pool settings for ${this.uri}. ${err.message}` : `Could not save pool settings. ${err.message}`;
+          const errorMessage = this.uri ? `${this.uri} のプール設定を保存できませんでした。${err.message}` : `プール設定を保存できませんでした。${err.message}`;
           this.toastr.error(errorMessage);
           this.savedChanges = false;
         }
@@ -141,11 +141,11 @@ export class PoolComponent implements OnInit {
       .pipe(this.loadingService.lockUIUntilComplete())
       .subscribe({
         next: () => {
-          const successMessage = this.uri ? `Device at ${this.uri} restarted` : 'Device restarted';
+          const successMessage = this.uri ? `${this.uri} のデバイスを再起動しました` : 'デバイスを再起動しました';
           this.toastr.success(successMessage);
         },
         error: (err: HttpErrorResponse) => {
-          const errorMessage = this.uri ? `Failed to restart device at ${this.uri}. ${err.message}` : `Failed to restart device. ${err.message}`;
+          const errorMessage = this.uri ? `${this.uri} のデバイス再起動に失敗しました。${err.message}` : `デバイスの再起動に失敗しました。${err.message}`;
           this.toastr.error(errorMessage);
         }
       });
@@ -211,7 +211,7 @@ export class PoolComponent implements OnInit {
 
       reader.onerror = () => {
         // Error handling when reading the certificate file
-        this.toastr.error('Failed to read certificate file');
+        this.toastr.error('証明書ファイルの読み込みに失敗しました');
         fileInput.value = '';
       };
 

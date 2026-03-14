@@ -22,22 +22,22 @@ export class AppMenuComponent implements OnInit {
   ngOnInit() {
     this.model = [
       {
-        label: 'Menu',
+        label: 'メニュー',
         items: [
-          { label: 'Dashboard', icon: 'pi pi-fw pi-home', routerLink: ['/'] },
+          { label: 'ダッシュボード', icon: 'pi pi-fw pi-home', routerLink: ['/'] },
           { label: 'Swarm', icon: 'pi pi-fw pi-sitemap', routerLink: ['swarm'] },
-          { label: 'Logs', icon: 'pi pi-fw pi-list', routerLink: ['logs'] },
-          { label: 'System', icon: 'pi pi-fw pi-wave-pulse', routerLink: ['system'] },
+          { label: 'ログ', icon: 'pi pi-fw pi-list', routerLink: ['logs'] },
+          { label: 'システム', icon: 'pi pi-fw pi-wave-pulse', routerLink: ['system'] },
           { separator: true },
 
-          { label: 'Pool', icon: 'pi pi-fw pi-server', routerLink: ['pool'] },
-          { label: 'Network', icon: 'pi pi-fw pi-wifi', routerLink: ['network'] },
-          { label: 'Theme', icon: 'pi pi-fw pi-palette', routerLink: ['design'] },
-          { label: 'Settings', icon: 'pi pi-fw pi-cog', routerLink: ['settings'] },
-          { label: 'Update', icon: 'pi pi-fw pi-sync', routerLink: ['update'] },
+          { label: 'プール', icon: 'pi pi-fw pi-server', routerLink: ['pool'] },
+          { label: 'ネットワーク', icon: 'pi pi-fw pi-wifi', routerLink: ['network'] },
+          { label: 'テーマ', icon: 'pi pi-fw pi-palette', routerLink: ['design'] },
+          { label: '設定', icon: 'pi pi-fw pi-cog', routerLink: ['settings'] },
+          { label: '更新', icon: 'pi pi-fw pi-sync', routerLink: ['update'] },
           { separator: true },
 
-          { label: 'Whitepaper', icon: 'pi pi-fw pi-bitcoin', command: () => window.open('/bitcoin.pdf', '_blank') },
+          { label: 'ホワイトペーパー', icon: 'pi pi-fw pi-bitcoin', command: () => window.open('/bitcoin.pdf', '_blank') },
         ]
       }
     ];

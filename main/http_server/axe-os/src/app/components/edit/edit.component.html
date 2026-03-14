@@ -1,18 +1,18 @@
 <form *ngIf="form" [formGroup]="form">
     <div class="card">
         <p-message *ngIf="settingsUnlocked" severity="warn" styleClass="w-full mb-3 py-4 border-round-xl"
-            text="Custom settings can cause damage & system instability. Only modify these settings if you understand the risks of running outside designed parameters.">
+            text="カスタム設定はデバイス破損や動作不安定の原因になります。設計値を超える設定のリスクを理解している場合のみ変更してください。">
         </p-message>
 
         <div class="field grid p-fluid">
             <ng-container *ngIf="settingsUnlocked">
-                <label for="frequency" class="col-12 md:col-2 md:m-0">Frequency</label>
+                <label for="frequency" class="col-12 md:col-2 md:m-0">周波数</label>
                 <div class="col-12 md:col-10">
                     <input pInputText id="frequency" formControlName="frequency" type="number" />
                 </div>
             </ng-container>
             <ng-container *ngIf="!settingsUnlocked">
-                <label (click)="frequencyDropdown.show()" class="col-12 md:col-2 md:m-0 hover-next-input">Frequency</label>
+                <label (click)="frequencyDropdown.show()" class="col-12 md:col-2 md:m-0 hover-next-input">周波数</label>
                 <div class="col-12 md:col-10">
                     <p-dropdown
                         [options]="dropdownFrequency"
@@ -27,13 +27,13 @@
 
         <div class="field grid p-fluid">
             <ng-container *ngIf="settingsUnlocked">
-                <label for="coreVoltage" class="col-12 md:col-2 md:m-0">Core Voltage</label>
+                <label for="coreVoltage" class="col-12 md:col-2 md:m-0">コア電圧</label>
                 <div class="col-12 md:col-10">
                     <input pInputText id="coreVoltage" formControlName="coreVoltage" type="number" />
                 </div>
             </ng-container>
             <ng-container *ngIf="!settingsUnlocked">
-                <label (click)="voltageDropdown.show()" class="col-12 md:col-2 md:m-0 hover-next-input">Core Voltage</label>
+                <label (click)="voltageDropdown.show()" class="col-12 md:col-2 md:m-0 hover-next-input">コア電圧</label>
                 <div class="col-12 md:col-10">
                     <p-dropdown
                         [options]="dropdownVoltage"
@@ -47,12 +47,12 @@
         </div>
 
         <div *ngIf="form.get('overheat_mode')?.value === 1" class="mt-4">
-            <button pButton type="button" label="Disable Overheat Mode"
+            <button pButton type="button" label="過熱モードを無効化"
                     class="p-button-danger w-full"
                     (click)="disableOverheatMode()">
             </button>
             <small class="block mt-1 text-center text-primary">
-                Make sure to reset Frequency and Voltage before clicking this button.
+                このボタンを押す前に、周波数と電圧を安全な値へ戻してください。
             </small>
         </div>
 
@@ -60,36 +60,36 @@
             <div class="col-1 md:col-10 md:flex-order-2">
                 <p-checkbox name="autofanspeed" formControlName="autofanspeed" inputId="autofanspeed" [binary]="true"></p-checkbox>
             </div>
-            <label for="autofanspeed" class="col-11 m-0 pl-3 md:col-2 md:flex-order-1 md:p-2">Automatic Fan Control</label>
+            <label for="autofanspeed" class="col-11 m-0 pl-3 md:col-2 md:flex-order-1 md:p-2">自動ファン制御</label>
         </div>
 
         <div *ngIf="form.controls['autofanspeed'].value" class="grid p-fluid my-2">
-            <label class="hidden md:flex md:col-2 md:m-0 hover-next-input">Target Temperature</label>
+            <label class="hidden md:flex md:col-2 md:m-0 hover-next-input">目標温度</label>
             <div class="col-12 md:col-10">
                 <label class="block mb-1">
-                    <span class="md:hidden mr-1">Target Temperature:</span>{{form.controls['temptarget'].value}} °C
+                    <span class="md:hidden mr-1">目標温度:</span>{{form.controls['temptarget'].value}} °C
                 </label>
                 <p-slider [min]="35" [max]="66" formControlName="temptarget"></p-slider>
             </div>
         </div>
 
         <div *ngIf="form.controls['autofanspeed'].value" class="grid p-fluid">
-            <label class="hidden md:flex md:col-2 md:m-0 hover-next-input">Minimum Fan Speed</label>
+            <label class="hidden md:flex md:col-2 md:m-0 hover-next-input">最低ファン回転率</label>
             <div class="col-12 md:col-10">
                 <label class="block mb-1">
-                    <span class="md:hidden mr-1">Minimum Fan Speed:</span>{{form.controls['minfanspeed'].value}} %
+                    <span class="md:hidden mr-1">最低ファン回転率:</span>{{form.controls['minfanspeed'].value}} %
                 </label>
                 <p-slider [min]="0" [max]="99" formControlName="minfanspeed"></p-slider>
             </div>
         </div>
 
         <div *ngIf="!form.controls['autofanspeed'].value" class="grid p-fluid mt-2">
-            <label class="hidden md:flex md:col-2 md:m-0 hover-next-input">Fan Speed</label>
+            <label class="hidden md:flex md:col-2 md:m-0 hover-next-input">ファン回転率</label>
             <div class="col-12 md:col-10">
                 <label class="block mb-1">
-                    <span class="md:hidden mr-1">Fan Speed:</span>{{form.controls['manualFanSpeed'].value}} %
+                    <span class="md:hidden mr-1">ファン回転率:</span>{{form.controls['manualFanSpeed'].value}} %
                     <b *ngIf="form.controls['manualFanSpeed'].value < 33" class="text-primary">
-                        Danger: Could Cause Overheating
+                        危険: 過熱の原因になる可能性があります
                     </b>
                     <b *ngIf="form.controls['manualFanSpeed'].value == 100" class="text-orange-500 ml-2">
                         S19 Simulator
@@ -100,18 +100,18 @@
         </div>
     </div>
 
-    <h3 class="mt-5">Display</h3>
+    <h3 class="mt-5">ディスプレイ</h3>
 
     <div class="card">
         <div class="field grid p-fluid">
-            <label (click)="displayDropdown.show()" class="col-12 md:col-2 md:m-0 hover-next-input">Type</label>
+            <label (click)="displayDropdown.show()" class="col-12 md:col-2 md:m-0 hover-next-input">種類</label>
             <div class="col-12 md:col-10">
                 <p-dropdown [options]="displays" formControlName="display" #displayDropdown></p-dropdown>
             </div>
         </div>
 
         <div class="field grid p-fluid">
-            <label (click)="rotationDropdown.show()" class="col-12 md:col-2 md:m-0 hover-next-input">Rotation</label>
+            <label (click)="rotationDropdown.show()" class="col-12 md:col-2 md:m-0 hover-next-input">回転</label>
             <div class="col-12 md:col-10">
                 <p-dropdown [options]="rotations" formControlName="rotation" #rotationDropdown></p-dropdown>
             </div>
@@ -119,18 +119,18 @@
 
         <div class="field grid p-fluid">
             <label class="col-12 md:col-2 hidden md:flex md:m-0 relative hover-next-input">
-                Sleep
+                スリープ
             </label>
             <div class="col-12 md:col-10">
                 <label class="block mb-1">
                     <ng-container *ngIf="this.form.controls['displayTimeout'].value == 0">
-                        <span class="md:hidden mr-1">Display</span> Always Off
+                        <span class="md:hidden mr-1">表示</span> 常時オフ
                     </ng-container>
                     <ng-container *ngIf="this.form.controls['displayTimeout'].value > 0">
-                        <span class="md:hidden mr-1">Display</span> Timeout: {{this.form.controls['displayTimeout'].value * 60 | dateAgo}}
+                        <span class="md:hidden mr-1">表示</span> 消灯まで: {{this.form.controls['displayTimeout'].value * 60 | dateAgo}}
                     </ng-container>
                     <ng-container *ngIf="this.form.controls['displayTimeout'].value == -1">
-                        <span class="md:hidden mr-1">Display</span> Always On
+                        <span class="md:hidden mr-1">表示</span> 常時オン
                     </ng-container>
                 </label>
                 <p-slider [min]="0" [max]="displayTimeoutMaxSteps" [step]="1" [formControl]="displayTimeoutControl"></p-slider>
@@ -142,24 +142,24 @@
             <div class="col-1 md:col-10 md:flex-order-2">
                 <p-checkbox name="invertscreen" formControlName="invertscreen" inputId="invertscreen" [binary]="true"></p-checkbox>
             </div>
-            <label for="invertscreen" class="col-11 m-0 pl-3 md:col-2 md:flex-order-1 md:p-2">Invert Display Colors</label>
+            <label for="invertscreen" class="col-11 m-0 pl-3 md:col-2 md:flex-order-1 md:p-2">表示色を反転</label>
         </div>
     </div>
 
-    <h3 class="mt-5">Statistics</h3>
+    <h3 class="mt-5">統計</h3>
 
     <div class="card">
         <div class="grid p-fluid">
             <label class="col-12 md:col-2 hidden md:flex md:m-0 relative hover-next-input">
-                Data Logging
+                データ記録
             </label>
             <div class="col-12 md:col-10">
                 <label class="block mb-2">
                     <ng-container *ngIf="this.form.controls['statsFrequency'].value == 0">
-                        <span class="md:hidden mr-1">Data Logging</span>Disabled
+                        <span class="md:hidden mr-1">データ記録</span> 無効
                     </ng-container>
                     <ng-container *ngIf="this.form.controls['statsFrequency'].value > 0">
-                        <span class="md:hidden mr-1">Log Data</span>Every {{form.controls['statsFrequency'].value | dateAgo: {strict: true} }} for {{(form.controls['statsFrequency'].value * 720) | dateAgo}}
+                        <span class="md:hidden mr-1">記録間隔</span> {{form.controls['statsFrequency'].value | dateAgo: {strict: true} }}ごとに記録、保存期間は{{(form.controls['statsFrequency'].value * 720) | dateAgo}}
                     </ng-container>
                 </label>
                 <p-slider [min]="0" [max]="statsFrequencyMaxSteps" [step]="1" [formControl]="statsFrequencyControl"></p-slider>
@@ -170,11 +170,11 @@
 
     <div class="flex mt-5 gap-3">
         <button pButton [disabled]="!form.dirty || form.invalid" (click)="updateSystem()"
-            class="btn btn-primary">Save</button>
+            class="btn btn-primary">保存</button>
 
-        <button pButton [disabled]="!savedChanges" (click)="restart()">Restart</button>
+        <button pButton [disabled]="!savedChanges" (click)="restart()">再起動</button>
 
         <button *ngIf="settingsUnlocked" pButton pButton="p-button-danger" (click)="toggleOverclockMode(false)"
-            class="p-button-danger" pTooltip="Return to safe preset values only">Disable Overclock Mode</button>
+            class="p-button-danger" pTooltip="安全なプリセット値へ戻します">オーバークロックモードを無効化</button>
     </div>
 </form>

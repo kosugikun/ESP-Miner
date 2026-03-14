@@ -15,14 +15,14 @@
     <ng-container *ngIf="info$ | async as info">
         <span class="text-500 select-none absolute left-0 bottom-0 ml-6 md:ml-7 mb-1"
             tooltipPosition="bottom"
-            pTooltip="Hostname"
+            pTooltip="ホスト名"
         >{{info.hostname}}</span>
 
         <ul *ngIf="!isAPMode" class="flex ml-auto list-none p-0 m-0 gap-4 lg:flex-order-2">
             <li>
                 <a class="block py-2 text-white cursor-pointer"
                     tooltipPosition="bottom"
-                    pTooltip="Sensitive data {{sensitiveDataHidden ? 'hidden' : 'visible'}}"
+                    pTooltip="機密データ: {{sensitiveDataHidden ? '非表示' : '表示中'}}"
                     (click)="toggleSensitiveData()"
                 >
                     <i class="pi pi-{{sensitiveDataHidden ? 'eye-slash' : 'eye'}} block" style="font-size: 1.4rem;"></i>
@@ -40,7 +40,7 @@
             <li>
                 <a class="block py-2 text-white cursor-pointer"
                     tooltipPosition="bottom"
-                    pTooltip="Restart"
+                    pTooltip="再起動"
                     (click)="restart()"
                 >
                     <i class="pi pi-refresh text-xl block"></i>

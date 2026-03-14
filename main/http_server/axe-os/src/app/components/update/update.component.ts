@@ -54,7 +54,7 @@ export class UpdateComponent {
     this.firmwareUpload.clear(); // clear the file upload component
 
     if (file.name != 'esp-miner.bin') {
-      this.toastrService.error('Incorrect file, looking for esp-miner.bin.');
+      this.toastrService.error('ファイルが違います。esp-miner.bin を選択してください。');
       return;
     }
 
@@ -66,7 +66,7 @@ export class UpdateComponent {
             this.firmwareUpdateProgress = Math.round((event.loaded / (event.total as number)) * 100);
           } else if (event.type === HttpEventType.Response) {
             if (event.ok) {
-              this.toastrService.success('Firmware updated. Device has been successfully restarted.');
+              this.toastrService.success('ファームウェアを更新しました。デバイスは正常に再起動されました。');
 
             } else {
               this.toastrService.error(event.statusText);
@@ -91,7 +91,7 @@ export class UpdateComponent {
     this.websiteUpload.clear(); // clear the file upload component
 
     if (file.name != 'www.bin') {
-      this.toastrService.error('Incorrect file, looking for www.bin.');
+      this.toastrService.error('ファイルが違います。www.bin を選択してください。');
       return;
     }
 
@@ -104,7 +104,7 @@ export class UpdateComponent {
             this.websiteUpdateProgress = Math.round((event.loaded / (event.total as number)) * 100);
           } else if (event.type === HttpEventType.Response) {
             if (event.ok) {
-              this.toastrService.success('AxeOS updated. The page will reload in a few seconds.');
+              this.toastrService.success('AxeOS を更新しました。数秒後にページを再読み込みします。');
               setTimeout(() => {
                 window.location.reload();
               }, 2000);
@@ -114,12 +114,12 @@ export class UpdateComponent {
           }
           else if (event instanceof HttpErrorResponse)
           {
-            const errorMessage = event.error?.message || event.message || 'Unknown error occurred';
+            const errorMessage = event.error?.message || event.message || '不明なエラーが発生しました';
             this.toastrService.error(errorMessage);
           }
         },
         error: (err) => {
-          const errorMessage = err.error?.message || err.message || 'Unknown error occurred';
+          const errorMessage = err.error?.message || err.message || '不明なエラーが発生しました';
           this.toastrService.error(errorMessage);
         },
         complete: () => {
