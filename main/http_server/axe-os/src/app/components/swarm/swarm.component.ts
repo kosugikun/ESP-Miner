@@ -187,7 +187,7 @@ export class SwarmComponent implements OnInit, OnDestroy {
 
     // Check if IP already exists
     if (this.swarm.some(item => item.IP === IP)) {
-      this.toastr.warning('Device already added to the swarm.', `Device at ${IP}`);
+      this.toastr.warning('このデバイスはすでにスウォームに追加されています。', `デバイス: ${IP}`);
       return;
     }
 
@@ -219,23 +219,23 @@ export class SwarmComponent implements OnInit, OnDestroy {
       catchError(error => {
         if ((action === 'restart' || action === 'identify') && (error.status === 200 || error.status === 0 || error.name === 'HttpErrorResponse' || error.statusText === 'Unknown Error')) {
           if (action === 'restart') {
-            return of({ message: 'System will restarted shortly' });
+            return of({ message: 'まもなくシステムが再起動します' });
           } else {
-            return of({ message: 'Identify signal sent - device should say "Hi!"' });
+            return of({ message: '識別信号を送信しました - デバイスが反応するはずです' });
           }
         }
-        let errorMsg = `Failed to ${action} device`;
+        let errorMsg = `デバイスの${action}に失敗しました`;
         if (error.name === 'TimeoutError') {
-          errorMsg = 'Request timed out';
+          errorMsg = 'リクエストがタイムアウトしました';
         } else if (error.message) {
           errorMsg += `: ${error.message}`;
         }
-        this.toastr.error(errorMsg, `Device at ${axe.IP}`);
+        this.toastr.error(errorMsg, `デバイス: ${axe.IP}`);
         return of(null);
       })
     ).subscribe((res: any) => {
       if (res !== null) {
-        this.toastr.success(res.message, `Device at ${axe.IP}`);
+        this.toastr.success(res.message, `デバイス: ${axe.IP}`);
         this.refreshList(false);
       }
     });
@@ -248,8 +248,8 @@ export class SwarmComponent implements OnInit, OnDestroy {
   }
 
   public refreshErrorHandler = (error: any, ip: string) => {
-    const errorMessage = error?.message || error?.statusText || error?.toString() || 'Unknown error';
-    this.toastr.error(`Failed to get info: ${errorMessage}`, `Device at ${ip}`);
+    const errorMessage = error?.message || error?.statusText || error?.toString() || '不明なエラー';
+    this.toastr.error(`情報の取得に失敗しました: ${errorMessage}`, `デバイス: ${ip}`);
     const existingDevice = this.swarm.find(axeOs => axeOs.IP === ip);
     return of({
       ...existingDevice,
@@ -423,26 +423,26 @@ export class SwarmComponent implements OnInit, OnDestroy {
 
   get sortOptions() {
     return [
-      { label: 'Hostname', value: { sortField: 'hostname', sortDirection: 'desc' } },
-      { label: 'Hostname', value: { sortField: 'hostname', sortDirection: 'asc' } },
+      { label: 'ホスト名', value: { sortField: 'hostname', sortDirection: 'desc' } },
+      { label: 'ホスト名', value: { sortField: 'hostname', sortDirection: 'asc' } },
       { label: 'IP', value: { sortField: 'IP', sortDirection: 'desc' } },
       { label: 'IP', value: { sortField: 'IP', sortDirection: 'asc' } },
-      { label: 'Hashrate', value: { sortField: 'hashRate', sortDirection: 'desc' } },
-      { label: 'Hashrate', value: { sortField: 'hashRate', sortDirection: 'asc' } },
-      { label: 'Shares', value: { sortField: 'sharesAccepted', sortDirection: 'desc' } },
-      { label: 'Shares', value: { sortField: 'sharesAccepted', sortDirection: 'asc' } },
-      { label: 'Best Diff', value: { sortField: 'bestDiff', sortDirection: 'desc' } },
-      { label: 'Best Diff', value: { sortField: 'bestDiff', sortDirection: 'asc' } },
-      { label: 'Uptime', value: { sortField: 'uptimeSeconds', sortDirection: 'desc' } },
-      { label: 'Uptime', value: { sortField: 'uptimeSeconds', sortDirection: 'asc' } },
-      { label: 'Power', value: { sortField: 'power', sortDirection: 'desc' } },
-      { label: 'Power', value: { sortField: 'power', sortDirection: 'asc' } },
-      { label: 'Temp', value: { sortField: 'temp', sortDirection: 'desc' } },
-      { label: 'Temp', value: { sortField: 'temp', sortDirection: 'asc' } },
-      { label: 'Pool Diff', value: { sortField: 'poolDifficulty', sortDirection: 'desc' } },
-      { label: 'Pool Diff', value: { sortField: 'poolDifficulty', sortDirection: 'asc' } },
-      { label: 'Version', value: { sortField: 'version', sortDirection: 'desc' } },
-      { label: 'Version', value: { sortField: 'version', sortDirection: 'asc' } },
+      { label: 'ハッシュレート', value: { sortField: 'hashRate', sortDirection: 'desc' } },
+      { label: 'ハッシュレート', value: { sortField: 'hashRate', sortDirection: 'asc' } },
+      { label: 'シェア', value: { sortField: 'sharesAccepted', sortDirection: 'desc' } },
+      { label: 'シェア', value: { sortField: 'sharesAccepted', sortDirection: 'asc' } },
+      { label: 'ベスト難易度', value: { sortField: 'bestDiff', sortDirection: 'desc' } },
+      { label: 'ベスト難易度', value: { sortField: 'bestDiff', sortDirection: 'asc' } },
+      { label: '稼働時間', value: { sortField: 'uptimeSeconds', sortDirection: 'desc' } },
+      { label: '稼働時間', value: { sortField: 'uptimeSeconds', sortDirection: 'asc' } },
+      { label: '電力', value: { sortField: 'power', sortDirection: 'desc' } },
+      { label: '電力', value: { sortField: 'power', sortDirection: 'asc' } },
+      { label: '温度', value: { sortField: 'temp', sortDirection: 'desc' } },
+      { label: '温度', value: { sortField: 'temp', sortDirection: 'asc' } },
+      { label: 'プール難易度', value: { sortField: 'poolDifficulty', sortDirection: 'desc' } },
+      { label: 'プール難易度', value: { sortField: 'poolDifficulty', sortDirection: 'asc' } },
+      { label: 'バージョン', value: { sortField: 'version', sortDirection: 'desc' } },
+      { label: 'バージョン', value: { sortField: 'version', sortDirection: 'asc' } },
     ];
   }
 
@@ -469,15 +469,15 @@ export class SwarmComponent implements OnInit, OnDestroy {
   getDeviceNotification(axe: any): { color: string; msg: string } | undefined {
     switch (true) {
       case axe.overheat_mode === 1:
-        return { color: 'red', msg: 'Overheated' };
+        return { color: 'red', msg: '過熱' };
       case !!axe.power_fault:
-        return { color: 'red', msg: 'Power Fault' };
+        return { color: 'red', msg: '電源障害' };
       case !axe.frequency || axe.frequency < 400:
-        return { color: 'orange', msg: 'Frequency Low' };
+        return { color: 'orange', msg: '周波数低下' };
       case axe.isUsingFallbackStratum === 1:
-        return { color: 'orange', msg: 'Fallback Pool' };
+        return { color: 'orange', msg: 'フォールバックプール' };
       case axe.showNewBlock === 1:
-        return { color: 'green', msg: 'Block found' };
+        return { color: 'green', msg: 'ブロック発見' };
       default:
         return undefined;
     }

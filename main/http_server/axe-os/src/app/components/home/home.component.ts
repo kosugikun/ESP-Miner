@@ -185,7 +185,7 @@ export class HomeComponent implements OnInit, OnDestroy {
           this.loadPreviousData();
         },
         error: (err: HttpErrorResponse) => {
-          this.toastr.error('Error.', `Could not save chart source. ${err.message}`);
+          this.toastr.error('エラー', `チャートソースを保存できませんでした。${err.message}`);
         }
       });
   }
@@ -501,10 +501,10 @@ export class HomeComponent implements OnInit, OnDestroy {
       .pipe(map(info => {
         const result: SelectItem<PoolLabel>[] = [];
         if (info.stratumURL) {
-          result.push({ label: 'Primary', value: 'Primary' });
+          result.push({ label: 'メイン', value: 'Primary' });
         }
         if (info.fallbackStratumURL) {
-          result.push({ label: 'Fallback', value: 'Fallback' });
+          result.push({ label: 'フォールバック', value: 'Fallback' });
         }
         return result;
       }));
@@ -531,10 +531,10 @@ export class HomeComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: () => {
-          this.toastr.success('Pool changed and device restarted');
+          this.toastr.success('プールを変更し、デバイスを再起動しました');
         },
         error: (err: HttpErrorResponse) => {
-          this.toastr.error(`Error during pool change or device restart: ${err.message}`);
+          this.toastr.error(`プール変更またはデバイス再起動中にエラーが発生しました: ${err.message}`);
         }
       });
   }
@@ -546,10 +546,10 @@ export class HomeComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: () => {
-          this.toastr.success('Block found notification dismissed');
+          this.toastr.success('ブロック発見通知を閉じました');
         },
         error: (err: HttpErrorResponse) => {
-          this.toastr.error(`Error dismissing notification: ${err.message}`);
+          this.toastr.error(`通知を閉じる際にエラーが発生しました: ${err.message}`);
         }
       });
   }
@@ -558,9 +558,9 @@ export class HomeComponent implements OnInit, OnDestroy {
     const parts = [this.pageDefaultTitle];
 
     if (info.showNewBlock) {
-      parts.push('Block found 🎉');
+      parts.push('ブロック発見 🎉');
     } else if (!!systemInfoError.duration) {
-      parts.push('Unable to reach the device');
+      parts.push('デバイスに接続できません');
     } else {
       parts.push(
         info.hostname,
@@ -652,16 +652,16 @@ export class HomeComponent implements OnInit, OnDestroy {
       }
     };
 
-    updateMessage(!!systemInfoError.duration, 'SYSTEM_INFO_ERROR', 'error', `Unable to reach the device for ${DateAgoPipe.transform(systemInfoError.duration, { strict: true })}`);
-    updateMessage(info.overheat_mode === 1, 'DEVICE_OVERHEAT', 'error', 'Device has overheated - See settings');
-    updateMessage(!!info.power_fault, 'POWER_FAULT', 'error', `${info.power_fault} Check your Power Supply.`);
-    updateMessage(!info.frequency || info.frequency < 400, 'FREQUENCY_LOW', 'warn', 'Device frequency is set low - See settings');
-    updateMessage(!!info.isUsingFallbackStratum, 'FALLBACK_STRATUM', 'warn', 'Using fallback pool - Share stats reset. Check Pool Settings and / or reboot Device.');
-    updateMessage(info.version !== info.axeOSVersion, 'VERSION_MISMATCH', 'warn', `Firmware (${info.version}) and AxeOS (${info.axeOSVersion}) versions do not match. Please make sure to update both www.bin and esp-miner.bin.`);
+    updateMessage(!!systemInfoError.duration, 'SYSTEM_INFO_ERROR', 'error', `デバイスに${DateAgoPipe.transform(systemInfoError.duration, { strict: true })}接続できません`);
+    updateMessage(info.overheat_mode === 1, 'DEVICE_OVERHEAT', 'error', 'デバイスが過熱しました - 設定を確認してください');
+    updateMessage(!!info.power_fault, 'POWER_FAULT', 'error', `${info.power_fault} 電源を確認してください。`);
+    updateMessage(!info.frequency || info.frequency < 400, 'FREQUENCY_LOW', 'warn', 'デバイスの周波数が低く設定されています - 設定を確認してください');
+    updateMessage(!!info.isUsingFallbackStratum, 'FALLBACK_STRATUM', 'warn', 'フォールバックプールを使用中 - シェア統計がリセットされました。プール設定を確認するか、デバイスを再起動してください。');
+    updateMessage(info.version !== info.axeOSVersion, 'VERSION_MISMATCH', 'warn', `ファームウェア (${info.version}) と AxeOS (${info.axeOSVersion}) のバージョンが一致しません。www.bin と esp-miner.bin の両方を更新してください。`);
     if (info.coinbaseOutputs.length > 0) {
       let percentage = this.getPayoutPercentage(info);
-      updateMessage(percentage > 0 && percentage < 95, 'NOT_SOLO_MINING', 'warn', `Your share of the mining reward is only ${percentage.toFixed(1)}%`);
-      updateMessage(percentage === 0, 'NO_MINING_REWARD', 'warn', `You don't have a share in the mining reward`);
+      updateMessage(percentage > 0 && percentage < 95, 'NOT_SOLO_MINING', 'warn', `マイニング報酬のシェアは ${percentage.toFixed(1)}% のみです`);
+      updateMessage(percentage === 0, 'NO_MINING_REWARD', 'warn', `マイニング報酬のシェアがありません`);
     }
   }
 
