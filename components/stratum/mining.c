@@ -1,5 +1,6 @@
 #include <string.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <limits.h>
 #include "mining.h"
 #include "utils.h"
@@ -45,8 +46,26 @@ void calculate_merkle_root_hash(const uint8_t coinbase_tx_hash[32], const uint8_
     memcpy(dest, both_merkles, 32);
 }
 
+// Helper to compute midstates and store both raw and ASIC-reversed forms
+static void compute_and_store_midstate(const uint8_t midstate_data[64], uint8_t dest_reversed[32], uint8_t dest_raw[32])
+{
+    midstate_sha256_bin(midstate_data, 64, dest_raw);
+    reverse_32bit_words(dest_raw, dest_reversed);
+}
+
 // take a mining_notify struct with ascii hex strings and convert it to a bm_job struct
 void construct_bm_job(mining_notify *params, const uint8_t merkle_root[32], const uint32_t version_mask, const uint32_t difficulty, bm_job *new_job)
+{
+    uint8_t prev_block_hash[32];
+    hex2bin(params->prev_block_hash, prev_block_hash, 32);
+    reverse_endianness_per_word(prev_block_hash);
+
+    construct_bm_job_cached(params, merkle_root, version_mask, difficulty, prev_block_hash, new_job);
+}
+
+// Optimized version using pre-converted prev_block_hash (avoids repeated hex2bin)
+void construct_bm_job_cached(mining_notify *params, const uint8_t merkle_root[32], const uint32_t version_mask,
+                              const uint32_t difficulty, const uint8_t prev_block_hash_bin[32], bm_job *new_job)
 {
     new_job->version = params->version;
     new_job->target = params->target;
@@ -54,40 +73,30 @@ void construct_bm_job(mining_notify *params, const uint8_t merkle_root[32], cons
     new_job->starting_nonce = 0;
     new_job->pool_diff = difficulty;
     reverse_32bit_words(merkle_root, new_job->merkle_root);
+    reverse_32bit_words(prev_block_hash_bin, new_job->prev_block_hash);
 
-    uint8_t prev_block_hash[32];
-    hex2bin(params->prev_block_hash, prev_block_hash, 32);
-    reverse_endianness_per_word(prev_block_hash);
-    reverse_32bit_words(prev_block_hash, new_job->prev_block_hash);
-
-    // make the midstate hash
+    // Build first 64 bytes of block header for midstate computation
     uint8_t midstate_data[64];
+    memcpy(midstate_data, &new_job->version, 4);
+    memcpy(midstate_data + 4, prev_block_hash_bin, 32);
+    memcpy(midstate_data + 36, merkle_root, 28);
 
-    // copy 64 bytes header data into midstate (and deal with endianess)
-    memcpy(midstate_data, &new_job->version, 4);      // copy version
-    memcpy(midstate_data + 4, prev_block_hash, 32);   // copy prev_block_hash
-    memcpy(midstate_data + 36, merkle_root, 28);      // copy merkle_root
-
-    uint8_t midstate[32];
-    midstate_sha256_bin(midstate_data, 64, midstate); // make the midstate hash
-    reverse_32bit_words(midstate, new_job->midstate); // reverse the midstate words for the BM job packet
+    // Compute primary midstate (both raw and reversed-for-ASIC)
+    compute_and_store_midstate(midstate_data, new_job->midstate, new_job->midstate_raw);
 
     if (version_mask != 0)
     {
         uint32_t rolled_version = increment_bitmask(new_job->version, version_mask);
         memcpy(midstate_data, &rolled_version, 4);
-        midstate_sha256_bin(midstate_data, 64, midstate);
-        reverse_32bit_words(midstate, new_job->midstate1);
+        compute_and_store_midstate(midstate_data, new_job->midstate1, new_job->midstate1_raw);
 
         rolled_version = increment_bitmask(rolled_version, version_mask);
         memcpy(midstate_data, &rolled_version, 4);
-        midstate_sha256_bin(midstate_data, 64, midstate);
-        reverse_32bit_words(midstate, new_job->midstate2);
+        compute_and_store_midstate(midstate_data, new_job->midstate2, new_job->midstate2_raw);
 
         rolled_version = increment_bitmask(rolled_version, version_mask);
         memcpy(midstate_data, &rolled_version, 4);
-        midstate_sha256_bin(midstate_data, 64, midstate);
-        reverse_32bit_words(midstate, new_job->midstate3);
+        compute_and_store_midstate(midstate_data, new_job->midstate3, new_job->midstate3_raw);
         new_job->num_midstates = 4;
     }
     else
@@ -101,12 +110,12 @@ void extranonce_2_generate(uint64_t extranonce_2, uint32_t length, char dest[sta
     // Allocate buffer to hold the extranonce_2 value in bytes
     uint8_t extranonce_2_bytes[length];
     memset(extranonce_2_bytes, 0, length);
-    
+
     // Copy the extranonce_2 value into the buffer, handling endianness
     // Copy up to the size of uint64_t or the requested length, whichever is smaller
     size_t copy_len = (length < sizeof(uint64_t)) ? length : sizeof(uint64_t);
     memcpy(extranonce_2_bytes, &extranonce_2, copy_len);
-    
+
     // Convert the bytes to hex string
     bin2hex(extranonce_2_bytes, length, dest, length * 2 + 1);
 }
@@ -116,27 +125,72 @@ void extranonce_2_generate(uint64_t extranonce_2, uint32_t length, char dest[sta
  */
 static const double truediffone = 26959535291011309493156476344723991336010898738574164086137773096960.0;
 
+// Find the matching precomputed raw midstate for the given rolled_version
+static const uint8_t *find_matching_midstate(const bm_job *job, uint32_t rolled_version)
+{
+    if (rolled_version == job->version)
+        return job->midstate_raw;
+
+    if (job->num_midstates == 4 && job->version_mask != 0) {
+        uint32_t v = increment_bitmask(job->version, job->version_mask);
+        if (rolled_version == v)
+            return job->midstate1_raw;
+
+        v = increment_bitmask(v, job->version_mask);
+        if (rolled_version == v)
+            return job->midstate2_raw;
+
+        v = increment_bitmask(v, job->version_mask);
+        if (rolled_version == v)
+            return job->midstate3_raw;
+    }
+
+    return NULL; // No match - need full computation
+}
+
 /* testing a nonce and return the diff - 0 means invalid */
 double test_nonce_value(const bm_job *job, const uint32_t nonce, const uint32_t rolled_version)
 {
-    uint8_t header[80];
-
-    // // TODO: use the midstate hash instead of hashing the whole header
-    // uint32_t rolled_version = job->version;
-    // for (int i = 0; i < midstate_index; i++) {
-    //     rolled_version = increment_bitmask(rolled_version, job->version_mask);
-    // }
-
-    // copy data from job to header
-    memcpy(header, &rolled_version, 4);
-    reverse_32bit_words(job->prev_block_hash, header + 4);
-    reverse_32bit_words(job->merkle_root, header + 36);
-    memcpy(header + 68, &job->ntime, 4);
-    memcpy(header + 72, &job->target, 4);
-    memcpy(header + 76, &nonce, 4);
-
     uint8_t hash_result[32];
-    double_sha256_bin(header, 80, hash_result);
+    const uint8_t *raw_midstate = find_matching_midstate(job, rolled_version);
+
+    if (raw_midstate != NULL) {
+        // Fast path: use precomputed midstate, only hash remaining 16 bytes
+        // Header bytes 64-79: merkle_root[28:32] + ntime + target + nonce
+        uint8_t remaining[16];
+        uint8_t merkle_root_orig[32];
+        reverse_32bit_words(job->merkle_root, merkle_root_orig);
+        memcpy(remaining, merkle_root_orig + 28, 4);
+        memcpy(remaining + 4, &job->ntime, 4);
+        memcpy(remaining + 8, &job->target, 4);
+        memcpy(remaining + 12, &nonce, 4);
+
+        // First SHA256: restore midstate context and process remaining bytes
+        mbedtls_sha256_context ctx;
+        mbedtls_sha256_init(&ctx);
+        mbedtls_sha256_starts(&ctx, 0);
+        memcpy(ctx.state, raw_midstate, 32);
+        ctx.total[0] = 64;
+        ctx.total[1] = 0;
+
+        uint8_t first_hash[32];
+        mbedtls_sha256_update(&ctx, remaining, 16);
+        mbedtls_sha256_finish(&ctx, first_hash);
+        mbedtls_sha256_free(&ctx);
+
+        // Second SHA256
+        mbedtls_sha256(first_hash, 32, hash_result, 0);
+    } else {
+        // Fallback: full 80-byte header double SHA256
+        uint8_t header[80];
+        memcpy(header, &rolled_version, 4);
+        reverse_32bit_words(job->prev_block_hash, header + 4);
+        reverse_32bit_words(job->merkle_root, header + 36);
+        memcpy(header + 68, &job->ntime, 4);
+        memcpy(header + 72, &job->target, 4);
+        memcpy(header + 76, &nonce, 4);
+        double_sha256_bin(header, 80, hash_result);
+    }
 
     double d64 = truediffone;
     double s64 = le256todouble(hash_result);
@@ -161,4 +215,79 @@ uint32_t increment_bitmask(const uint32_t value, const uint32_t mask)
     }
 
     return new_value;
+}
+
+// --- Work cache management ---
+
+void work_cache_init(work_cache_t *cache)
+{
+    memset(cache, 0, sizeof(work_cache_t));
+    cache->valid = false;
+}
+
+void work_cache_update(work_cache_t *cache, const mining_notify *notification, const char *extranonce_str)
+{
+    // Free previous cached binaries
+    free(cache->coinbase_1_bin);
+    free(cache->extranonce_bin);
+    free(cache->coinbase_2_bin);
+
+    // Pre-convert coinbase_1 to binary
+    size_t cb1_hex_len = strlen(notification->coinbase_1);
+    cache->coinbase_1_bin_len = cb1_hex_len / 2;
+    cache->coinbase_1_bin = malloc(cache->coinbase_1_bin_len);
+    hex2bin(notification->coinbase_1, cache->coinbase_1_bin, cache->coinbase_1_bin_len);
+
+    // Pre-convert extranonce to binary
+    size_t en_hex_len = strlen(extranonce_str);
+    cache->extranonce_bin_len = en_hex_len / 2;
+    cache->extranonce_bin = malloc(cache->extranonce_bin_len);
+    hex2bin(extranonce_str, cache->extranonce_bin, cache->extranonce_bin_len);
+
+    // Pre-convert coinbase_2 to binary
+    size_t cb2_hex_len = strlen(notification->coinbase_2);
+    cache->coinbase_2_bin_len = cb2_hex_len / 2;
+    cache->coinbase_2_bin = malloc(cache->coinbase_2_bin_len);
+    hex2bin(notification->coinbase_2, cache->coinbase_2_bin, cache->coinbase_2_bin_len);
+
+    // Pre-convert prev_block_hash (hex2bin + endianness swap done once)
+    hex2bin(notification->prev_block_hash, cache->prev_block_hash_bin, 32);
+    reverse_endianness_per_word(cache->prev_block_hash_bin);
+
+    cache->valid = true;
+}
+
+void work_cache_free(work_cache_t *cache)
+{
+    free(cache->coinbase_1_bin);
+    free(cache->extranonce_bin);
+    free(cache->coinbase_2_bin);
+    cache->coinbase_1_bin = NULL;
+    cache->extranonce_bin = NULL;
+    cache->coinbase_2_bin = NULL;
+    cache->valid = false;
+}
+
+void calculate_coinbase_tx_hash_cached(const work_cache_t *cache, uint64_t extranonce_2,
+                                        uint32_t extranonce_2_len, uint8_t dest[32])
+{
+    // Generate extranonce_2 as binary directly (skip hex string roundtrip)
+    uint8_t en2_bin[extranonce_2_len];
+    memset(en2_bin, 0, extranonce_2_len);
+    size_t copy_len = (extranonce_2_len < sizeof(uint64_t)) ? extranonce_2_len : sizeof(uint64_t);
+    memcpy(en2_bin, &extranonce_2, copy_len);
+
+    // Concatenate all parts and compute double-SHA256
+    size_t total_len = cache->coinbase_1_bin_len + cache->extranonce_bin_len + extranonce_2_len + cache->coinbase_2_bin_len;
+    uint8_t coinbase_bin[total_len];
+    size_t offset = 0;
+    memcpy(coinbase_bin + offset, cache->coinbase_1_bin, cache->coinbase_1_bin_len);
+    offset += cache->coinbase_1_bin_len;
+    memcpy(coinbase_bin + offset, cache->extranonce_bin, cache->extranonce_bin_len);
+    offset += cache->extranonce_bin_len;
+    memcpy(coinbase_bin + offset, en2_bin, extranonce_2_len);
+    offset += extranonce_2_len;
+    memcpy(coinbase_bin + offset, cache->coinbase_2_bin, cache->coinbase_2_bin_len);
+
+    double_sha256_bin(coinbase_bin, total_len, dest);
 }

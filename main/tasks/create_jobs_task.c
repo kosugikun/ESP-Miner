@@ -15,7 +15,8 @@
 
 static const char *TAG = "create_jobs_task";
 
-static void generate_work(GlobalState *GLOBAL_STATE, mining_notify *notification, uint64_t extranonce_2, uint32_t difficulty);
+static void generate_work(GlobalState *GLOBAL_STATE, mining_notify *notification, uint64_t extranonce_2,
+                           uint32_t difficulty, work_cache_t *cache);
 
 void create_jobs_task(void *pvParameters)
 {
@@ -34,9 +35,13 @@ void create_jobs_task(void *pvParameters)
     uint64_t extranonce_2 = 0;
     int timeout_ms = ASIC_get_asic_job_frequency_ms(GLOBAL_STATE);
 
+    // Initialize work cache for precomputed coinbase and block header data
+    work_cache_t work_cache;
+    work_cache_init(&work_cache);
+
     ESP_LOGI(TAG, "ASIC Job Interval: %d ms", timeout_ms);
     ESP_LOGI(TAG, "ASIC Ready!");
-    
+
     while (1) {
         uint64_t start_time = esp_timer_get_time();
         mining_notify *new_mining_notification = (mining_notify *)queue_dequeue_timeout(&GLOBAL_STATE->stratum_queue, timeout_ms);
@@ -65,6 +70,9 @@ void create_jobs_task(void *pvParameters)
 
             extranonce_2 = 0;
 
+            // Update work cache with new notification data (precompute binary conversions + SHA256 prefix)
+            work_cache_update(&work_cache, current_mining_notification, GLOBAL_STATE->extranonce_str);
+
             if (!current_mining_notification->clean_jobs) {
                 continue;
             }
@@ -76,22 +84,18 @@ void create_jobs_task(void *pvParameters)
         }
 
         // Generate and send job (either new work or incremented extranonce_2)
-        generate_work(GLOBAL_STATE, current_mining_notification, extranonce_2, difficulty);
+        generate_work(GLOBAL_STATE, current_mining_notification, extranonce_2, difficulty, &work_cache);
         extranonce_2++;
         timeout_ms = ASIC_get_asic_job_frequency_ms(GLOBAL_STATE);
     }
 }
 
-static void generate_work(GlobalState *GLOBAL_STATE, mining_notify *notification, uint64_t extranonce_2, uint32_t difficulty)
+static void generate_work(GlobalState *GLOBAL_STATE, mining_notify *notification, uint64_t extranonce_2,
+                           uint32_t difficulty, work_cache_t *cache)
 {
-    char extranonce_2_str[GLOBAL_STATE->extranonce_2_len * 2 + 1];
-    extranonce_2_generate(extranonce_2, GLOBAL_STATE->extranonce_2_len, extranonce_2_str);
-
-    //print generated extranonce_2
-    //ESP_LOGI(TAG, "Generated extranonce_2: %s", extranonce_2_str);
-
+    // Compute coinbase hash using cached SHA256 prefix (avoids redundant hex2bin + SHA256)
     uint8_t coinbase_tx_hash[32];
-    calculate_coinbase_tx_hash(notification->coinbase_1, notification->coinbase_2, GLOBAL_STATE->extranonce_str, extranonce_2_str, coinbase_tx_hash);
+    calculate_coinbase_tx_hash_cached(cache, extranonce_2, GLOBAL_STATE->extranonce_2_len, coinbase_tx_hash);
 
     uint8_t merkle_root[32];
     calculate_merkle_root_hash(coinbase_tx_hash, (uint8_t(*)[32])notification->merkle_branches, notification->n_merkle_branches, merkle_root);
@@ -103,7 +107,13 @@ static void generate_work(GlobalState *GLOBAL_STATE, mining_notify *notification
         return;
     }
 
-    construct_bm_job(notification, merkle_root, GLOBAL_STATE->version_mask, difficulty, next_job);
+    // Use cached prev_block_hash to avoid repeated hex2bin + endianness conversion
+    construct_bm_job_cached(notification, merkle_root, GLOBAL_STATE->version_mask, difficulty,
+                             cache->prev_block_hash_bin, next_job);
+
+    // Generate extranonce_2 hex string for share submission
+    char extranonce_2_str[GLOBAL_STATE->extranonce_2_len * 2 + 1];
+    extranonce_2_generate(extranonce_2, GLOBAL_STATE->extranonce_2_len, extranonce_2_str);
 
     next_job->extranonce2 = strdup(extranonce_2_str);
     next_job->jobid = strdup(notification->job_id);
