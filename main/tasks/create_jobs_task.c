@@ -12,6 +12,7 @@
 #include "asic.h"
 #include "system.h"
 #include "esp_heap_caps.h"
+#include "device_config.h"
 
 static const char *TAG = "create_jobs_task";
 
@@ -107,8 +108,14 @@ static void generate_work(GlobalState *GLOBAL_STATE, mining_notify *notification
         return;
     }
 
+    // For BM1366/BM1368/BM1370: ASIC handles version rolling internally,
+    // so skip precomputing rolled midstates (saves 3x SHA256 per job).
+    // Only BM1397 needs precomputed rolled midstates in its job packet.
+    uint32_t midstate_version_mask = (GLOBAL_STATE->DEVICE_CONFIG.family.asic.id == BM1397)
+                                      ? GLOBAL_STATE->version_mask : 0;
+
     // Use cached prev_block_hash to avoid repeated hex2bin + endianness conversion
-    construct_bm_job_cached(notification, merkle_root, GLOBAL_STATE->version_mask, difficulty,
+    construct_bm_job_cached(notification, merkle_root, midstate_version_mask, difficulty,
                              cache->prev_block_hash_bin, next_job);
 
     // Generate extranonce_2 hex string for share submission

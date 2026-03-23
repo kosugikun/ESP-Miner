@@ -302,30 +302,32 @@ void BM1370_send_work(void * pvParameters, bm_job * next_bm_job)
 {
     GlobalState * GLOBAL_STATE = (GlobalState *) pvParameters;
 
-    BM1370_job job;
     id = (id + 24) % 128;
-    job.job_id = id;
-    job.num_midstates = 0x01;
-    memcpy(&job.starting_nonce, &next_bm_job->starting_nonce, 4);
-    memcpy(&job.nbits, &next_bm_job->target, 4);
-    memcpy(&job.ntime, &next_bm_job->ntime, 4);
+
+    // Build job packet - copy bm_job fields directly into packed struct
+    BM1370_job job = {
+        .job_id = id,
+        .num_midstates = 0x01,
+    };
+    memcpy(job.starting_nonce, &next_bm_job->starting_nonce, 4);
+    memcpy(job.nbits, &next_bm_job->target, 4);
+    memcpy(job.ntime, &next_bm_job->ntime, 4);
     memcpy(job.merkle_root, next_bm_job->merkle_root, 32);
     memcpy(job.prev_block_hash, next_bm_job->prev_block_hash, 32);
-    memcpy(&job.version, &next_bm_job->version, 4);
+    memcpy(job.version, &next_bm_job->version, 4);
 
-    if (GLOBAL_STATE->ASIC_TASK_MODULE.active_jobs[job.job_id] != NULL) {
-        free_bm_job(GLOBAL_STATE->ASIC_TASK_MODULE.active_jobs[job.job_id]);
+    // Store job in active jobs array (free previous if occupied)
+    if (GLOBAL_STATE->ASIC_TASK_MODULE.active_jobs[id] != NULL) {
+        free_bm_job(GLOBAL_STATE->ASIC_TASK_MODULE.active_jobs[id]);
     }
-
-    GLOBAL_STATE->ASIC_TASK_MODULE.active_jobs[job.job_id] = next_bm_job;
+    GLOBAL_STATE->ASIC_TASK_MODULE.active_jobs[id] = next_bm_job;
 
     pthread_mutex_lock(&GLOBAL_STATE->valid_jobs_lock);
-    GLOBAL_STATE->valid_jobs[job.job_id] = 1;
+    GLOBAL_STATE->valid_jobs[id] = 1;
     pthread_mutex_unlock(&GLOBAL_STATE->valid_jobs_lock);
 
-    //debug sent jobs - this can get crazy if the interval is short
     #if BM1370_DEBUG_JOBS
-    ESP_LOGI(TAG, "Send Job: %02X", job.job_id);
+    ESP_LOGI(TAG, "Send Job: %02X", id);
     #endif
 
     _send_BM1370((TYPE_JOB | GROUP_SINGLE | CMD_WRITE), (uint8_t *)&job, sizeof(BM1370_job), BM1370_DEBUG_WORK);
@@ -355,11 +357,9 @@ task_result * BM1370_process_work(void * pvParameters)
 
     uint8_t job_id = (asic_result.job.id & 0xf0) >> 1;
     uint32_t nonce_h = ntohl(asic_result.job.nonce);
-    uint8_t asic_nr = (uint8_t)((nonce_h >> 17) & 0xff) / address_interval; // Asic address is encoded in the next 8 bits
-    uint8_t core_id = (uint8_t)((nonce_h >> 25) & 0x7f); // BM1370 has 80 cores, so it should be coded on 7 bits
-    uint8_t small_core_id = asic_result.job.id & 0x0f; // BM1370 has 16 small cores, so it should be coded on 4 bits
-    uint32_t version_bits = (ntohs(asic_result.job.version) << 13); // shift the 16 bit value left 13
-    ESP_LOGI(TAG, "Job ID: %02X, Asic nr: %d, Core: %d/%d, Ver: %08" PRIX32, job_id, asic_nr, core_id, small_core_id, version_bits);
+    uint8_t asic_nr = (uint8_t)((nonce_h >> 17) & 0xff) / address_interval;
+    uint32_t version_bits = (ntohs(asic_result.job.version) << 13);
+    ESP_LOGD(TAG, "Job ID: %02X, Asic nr: %d, Ver: %08" PRIX32, job_id, asic_nr, version_bits);
 
     GlobalState * GLOBAL_STATE = (GlobalState *) pvParameters;
 
@@ -378,13 +378,13 @@ task_result * BM1370_process_work(void * pvParameters)
     return &result;
 }
 
+// Pre-computed list of registers to read (avoids scanning the sparse REGISTER_MAP)
+static const uint8_t REGISTERS_TO_READ[] = {0x4C, 0x88, 0x89, 0x8A, 0x8B, 0x8C};
+
 void BM1370_read_registers(void)
 {
-    int size = sizeof(REGISTER_MAP) / sizeof(REGISTER_MAP[0]);
-    for (int reg = 0; reg < size; reg++) {
-        if (REGISTER_MAP[reg] != REGISTER_INVALID) {
-            _send_BM1370((TYPE_CMD | GROUP_ALL | CMD_READ), (uint8_t[]){0x00, reg}, 2, BM1370_SERIALTX_DEBUG);
-            vTaskDelay(1 / portTICK_PERIOD_MS);
-        }
+    for (int i = 0; i < sizeof(REGISTERS_TO_READ); i++) {
+        _send_BM1370((TYPE_CMD | GROUP_ALL | CMD_READ), (uint8_t[]){0x00, REGISTERS_TO_READ[i]}, 2, BM1370_SERIALTX_DEBUG);
+        vTaskDelay(1 / portTICK_PERIOD_MS);
     }
 }

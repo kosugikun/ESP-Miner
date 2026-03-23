@@ -43,9 +43,18 @@ uint16_t crc16(uint8_t *data, uint16_t len)
     return crc;
 }
 
+// with loop unrolling (used for BM1366/BM1368/BM1370 job packets)
 uint16_t crc16_false(uint8_t *data, uint16_t len)
 {
     uint16_t crc = 0xFFFF;
+
+    while(len >= 4) {
+        crc = crc16_table[(crc >> 8) ^ *data++] ^ (crc << 8);
+        crc = crc16_table[(crc >> 8) ^ *data++] ^ (crc << 8);
+        crc = crc16_table[(crc >> 8) ^ *data++] ^ (crc << 8);
+        crc = crc16_table[(crc >> 8) ^ *data++] ^ (crc << 8);
+        len -= 4;
+    }
 
     while(len--) {
         crc = crc16_table[(crc >> 8) ^ *data++] ^ (crc << 8);
